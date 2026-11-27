@@ -14,4 +14,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "PomodoroTec"
 include(":app")
-include(":wear")
+// El módulo :wear (Wear OS) es opcional y no se usa en este laboratorio.
+// include(":wear")
