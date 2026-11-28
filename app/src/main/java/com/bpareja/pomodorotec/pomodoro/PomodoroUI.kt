@@ -192,12 +192,12 @@ private fun KawaiiStudyScene() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(216.dp),
+            .height(262.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(
             Modifier
-                .size(180.dp)
+                .size(212.dp)
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
@@ -214,7 +214,7 @@ private fun KawaiiStudyScene() {
             contentDescription = "Gatito kawaii estudiando",
             modifier = Modifier
                 .fillMaxWidth()
-                .height(204.dp),
+                .height(250.dp),
             contentScale = ContentScale.Fit
         )
     }
