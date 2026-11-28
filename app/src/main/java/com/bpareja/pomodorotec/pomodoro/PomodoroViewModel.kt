@@ -181,14 +181,14 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         )
 
         val customTitle = when (_currentPhase.value) {
-            Phase.FOCUS -> "🎯 ¡Tiempo de Concentración!"
-            Phase.BREAK -> "☕ ¡Momento de Descanso!"
+            Phase.FOCUS -> "🍅 ¡A concentrarse, Ruth!"
+            Phase.BREAK -> "🌿 ¡Pausa merecida, Ruth!"
             else -> title
         }
         val formattedTime = _timeLeft.value?.let { if (it != "00:00") it else "Finalizado" } ?: "25:00"
         val customMessage = when (_currentPhase.value) {
-            Phase.FOCUS -> "⏰ Restan $formattedTime\n💪 ¡Mantén el enfoque!"
-            Phase.BREAK -> "⏰ Restan $formattedTime\n🧘‍♂️ ¡Relájate unos minutos!"
+            Phase.FOCUS -> "⏳ Te quedan $formattedTime\n💪 ¡Tú puedes, sigue así!"
+            Phase.BREAK -> "⏳ Te quedan $formattedTime\n🧘 Respira y recarga energía."
             else -> message
         }
         val bigImage = BitmapFactory.decodeResource(
@@ -240,6 +240,8 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(true) // Suena y vibra solo la primera vez, no en cada actualización
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // Se ve el contenido en la pantalla de bloqueo
             .setColor(notificationColor)
             .setColorized(true)
             .setLights(notificationColor, 1000, 1000)
