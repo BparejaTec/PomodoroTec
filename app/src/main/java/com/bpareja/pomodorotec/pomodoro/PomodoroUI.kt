@@ -106,15 +106,23 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
                 )
 
                 Spacer(Modifier.height(6.dp))
-                KawaiiStudyScene()
-                Spacer(Modifier.height(2.dp))
-                TitleCapsule()
-                Spacer(Modifier.height(12.dp))
-                TimerCloud(timeLeft = timeLeft, phase = currentPhase)
-                Spacer(Modifier.height(12.dp))
-                ProgressSection(progress = progress)
 
-                Spacer(Modifier.weight(1f, fill = true))
+                // Bloque centrado entre la barra superior y los botones
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    KawaiiStudyScene()
+                    Spacer(Modifier.height(2.dp))
+                    TitleCapsule()
+                    Spacer(Modifier.height(12.dp))
+                    TimerCloud(timeLeft = timeLeft, phase = currentPhase)
+                    Spacer(Modifier.height(12.dp))
+                    ProgressSection(progress = progress)
+                }
 
                 ActionButtons(
                     isRunning = isRunning,
@@ -184,7 +192,7 @@ private fun KawaiiStudyScene() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(196.dp),
+            .height(216.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -206,7 +214,7 @@ private fun KawaiiStudyScene() {
             contentDescription = "Gatito kawaii estudiando",
             modifier = Modifier
                 .fillMaxWidth()
-                .height(184.dp),
+                .height(204.dp),
             contentScale = ContentScale.Fit
         )
     }
