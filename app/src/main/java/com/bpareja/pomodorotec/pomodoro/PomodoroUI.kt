@@ -9,6 +9,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -49,10 +50,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bpareja.pomodorotec.R
 import com.bpareja.pomodorotec.ui.theme.DeepPurple
 import com.bpareja.pomodorotec.ui.theme.LavenderBackground
 import com.bpareja.pomodorotec.ui.theme.LilacPastel
@@ -180,12 +184,12 @@ private fun KawaiiStudyScene() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(186.dp),
+            .height(196.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(
             Modifier
-                .size(168.dp)
+                .size(180.dp)
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
@@ -193,68 +197,18 @@ private fun KawaiiStudyScene() {
                     )
                 )
         )
-        Text("♥", color = PastelPink, fontSize = 22.sp, modifier = Modifier.offset(x = (-78).dp, y = (-58).dp))
-        Text("✦", color = SoftViolet, fontSize = 20.sp, modifier = Modifier.offset(x = (86).dp, y = (-40).dp))
-        Text("🐾", fontSize = 18.sp, modifier = Modifier.offset(x = (-88).dp, y = (52).dp))
-        Text("✦", color = SoftViolet, fontSize = 14.sp, modifier = Modifier.offset(x = (78).dp, y = (56).dp))
-        KawaiiCat()
-    }
-}
-
-@Composable
-private fun KawaiiCat() {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(horizontalArrangement = Arrangement.spacedBy(42.dp)) {
-            CatEar()
-            CatEar()
-        }
-        Box(
+        Text("♥", color = PastelPink, fontSize = 22.sp, modifier = Modifier.offset(x = (-82).dp, y = (-64).dp))
+        Text("✦", color = SoftViolet, fontSize = 20.sp, modifier = Modifier.offset(x = (90).dp, y = (-46).dp))
+        Text("🐾", fontSize = 18.sp, modifier = Modifier.offset(x = (-94).dp, y = (58).dp))
+        Text("✦", color = SoftViolet, fontSize = 14.sp, modifier = Modifier.offset(x = (84).dp, y = (62).dp))
+        Image(
+            painter = painterResource(id = R.drawable.kawaii_cat_study),
+            contentDescription = "Gatito kawaii estudiando",
             modifier = Modifier
-                .size(104.dp)
-                .clip(CircleShape)
-                .background(WarmWhite)
-                .border(2.dp, LilacPastel, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                Box(Modifier.size(11.dp).clip(CircleShape).background(DeepPurple))
-                Box(Modifier.size(11.dp).clip(CircleShape).background(DeepPurple))
-            }
-            Text(
-                "ω",
-                color = MalvaPurple,
-                fontSize = 16.sp,
-                modifier = Modifier.offset(y = 14.dp)
-            )
-            Text("•", color = PastelPink, fontSize = 26.sp, modifier = Modifier.offset(x = (-30).dp, y = 12.dp))
-            Text("•", color = PastelPink, fontSize = 26.sp, modifier = Modifier.offset(x = 30.dp, y = 12.dp))
-        }
-        Box(
-            modifier = Modifier
-                .width(126.dp)
-                .height(56.dp)
-                .shadow(6.dp, RoundedCornerShape(12.dp), ambientColor = SoftViolet, spotColor = SoftViolet)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Brush.verticalGradient(listOf(LilacPastel, SoftViolet)))
-                .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)), RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("🐾", fontSize = 20.sp)
-        }
-    }
-}
-
-@Composable
-private fun CatEar() {
-    Canvas(modifier = Modifier.size(30.dp)) {
-        val path = Path().apply {
-            moveTo(0f, size.height)
-            lineTo(size.width / 2, 0f)
-            lineTo(size.width, size.height)
-            close()
-        }
-        drawPath(path, WarmWhite)
-        drawPath(path, LilacPastel, style = Stroke(2.dp.toPx()))
+                .fillMaxWidth()
+                .height(184.dp),
+            contentScale = ContentScale.Fit
+        )
     }
 }
 
