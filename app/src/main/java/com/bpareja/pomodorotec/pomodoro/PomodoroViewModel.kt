@@ -56,6 +56,9 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     private val _progress = MutableLiveData(0f) // Progreso (0-1)
     val progress: LiveData<Float> = _progress
 
+    private val _isPaused = MutableLiveData(false) // true si hay una sesión detenida a la mitad
+    val isPaused: LiveData<Boolean> = _isPaused
+
     // Variables de control del timer
     private var countDownTimer: CountDownTimer? = null
 
@@ -72,6 +75,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         _timeLeft.value = "25:00"
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = false
+        _isPaused.value = false
         showNotification("Inicio de Concentración", "La sesión de concentración ha comenzado.")
         startTimer()
     }
@@ -83,6 +87,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         _timeLeft.value = "05:00"
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = true
+        _isPaused.value = false
         showNotification("Inicio de Descanso", "La sesión de descanso ha comenzado.")
         startTimer()
     }
@@ -132,9 +137,18 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun pauseTimer() {
+        if (_isRunning.value != true) return // no hay nada que pausar
         countDownTimer?.cancel()
         _isRunning.value = false
-        // Actualizar notificación si quieres aquí
+        _isPaused.value = true
+        // timeRemainingInMillis se conserva para poder reanudar desde aquí
+    }
+
+    /** Continúa la sesión pausada desde el tiempo que quedaba (no reinicia a 25:00). */
+    fun resumeTimer() {
+        if (_isPaused.value != true) return
+        _isPaused.value = false
+        startTimer()
     }
 
     fun resetTimer() {
@@ -146,6 +160,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         _timeLeft.value = "25:00"
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = false
+        _isPaused.value = false
         // Actualizar widget aquí también si quieres
         updateWidgetData()
     }
