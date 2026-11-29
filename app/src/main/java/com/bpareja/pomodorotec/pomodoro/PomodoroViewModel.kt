@@ -21,6 +21,11 @@ import com.bpareja.pomodorotec.R
 import com.bpareja.pomodorotec.utils.DataSyncManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import androidx.lifecycle.viewModelScope
+import com.bpareja.pomodorotec.data.PomodoroDatabase
+import com.bpareja.pomodorotec.data.SessionEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 enum class Phase {
     FOCUS, BREAK
@@ -39,6 +44,10 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     }
 
     private val context = getApplication<Application>().applicationContext
+
+    // Base de datos local (Room) con el historial de sesiones terminadas
+    private val sessionDao = PomodoroDatabase.getInstance(context).sessionDao()
+    val sessions: Flow<List<SessionEntity>> = sessionDao.getAll()
 
     // Estados observables (LiveData)
     private val _timeLeft = MutableLiveData("25:00") // Tiempo mostrado en UI
@@ -106,6 +115,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             override fun onFinish() {
                 _isRunning.value = false
                 _progress.value = 1f
+                saveCompletedSession() // la fase terminó completa: se guarda en el historial
                 when (_currentPhase.value) {
                     Phase.FOCUS -> startBreakSession()
                     Phase.BREAK -> startFocusSession()
@@ -148,6 +158,22 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         _isSkipBreakButtonVisible.value = false
         // Actualizar widget aquí también si quieres
         updateWidgetData()
+    }
+
+    // -------------- HISTORIAL (ROOM) -----------------
+
+    private fun saveCompletedSession() {
+        val session = SessionEntity(
+            phase = (_currentPhase.value ?: Phase.FOCUS).name,
+            durationMillis = totalTimeInMillis,
+            completedAt = System.currentTimeMillis()
+        )
+        // Room no permite escribir en el hilo principal: se usa una corrutina del ViewModel
+        viewModelScope.launch { sessionDao.insert(session) }
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch { sessionDao.deleteAll() }
     }
 
     // -------------- ACTUALIZACIÓN DE WIDGET -----------------
