@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -86,6 +87,11 @@ dependencies {
     implementation ("androidx.core:core-ktx:1.10.1")
 
     implementation ("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.5")
+
+    // Room: base de datos local para el historial de sesiones
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 
     //Widgets
     implementation("androidx.glance:glance-appwidget:1.1.1")

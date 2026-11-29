@@ -12,7 +12,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.bpareja.pomodorotec.pomodoro.PomodoroViewModel
 import androidx.activity.viewModels
-import com.bpareja.pomodorotec.pomodoro.PomodoroScreen
+import com.bpareja.pomodorotec.pomodoro.PomodoroApp
 
 
 class MainActivity : ComponentActivity() {
@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         viewModel.updateTimerData()
 
         setContent {
-            PomodoroScreen(viewModel)
+            PomodoroApp(viewModel)
         }
         // Crear el canal de notificaciones
         createNotificationChannel()
