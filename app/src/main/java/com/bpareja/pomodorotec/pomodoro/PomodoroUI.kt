@@ -64,6 +64,7 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
     val isSkipBreakButtonVisible by viewModel.isSkipBreakButtonVisible.observeAsState(false) // Visibilidad del botón saltar
     var isDarkTheme by remember { mutableStateOf(false) }             // Control del tema oscuro
     val progress by viewModel.progress.observeAsState(0f)             // Progreso de la barra (0f a 1f)
+    val isPaused by viewModel.isPaused.observeAsState(false)          // Sesión pausada a la mitad
 
     // Contenedor principal con tema
     PomodoroTecTheme(darkTheme = isDarkTheme) {
@@ -145,7 +146,20 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                // Estado del temporizador junto a la fase
+                Text(
+                    text = when {
+                        isRunning -> "▶ En curso"
+                        isPaused -> "⏸ En pausa"
+                        else -> "⏹ Detenido"
+                    },
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
                 // Timer grande
                 Text(
                     text = timeLeft,
@@ -196,17 +210,29 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
                     horizontalArrangement = Arrangement.Center,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    // Un solo botón que cambia según el estado: Iniciar -> Pausar -> Reanudar
                     Button(
-                        onClick = { viewModel.startFocusSession() },
-                        enabled = !isRunning,
+                        onClick = {
+                            when {
+                                isRunning -> viewModel.pauseTimer()
+                                isPaused -> viewModel.resumeTimer()
+                                else -> viewModel.startFocusSession()
+                            }
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
-                        Text("Iniciar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = when {
+                                isRunning -> "Pausar"
+                                isPaused -> "Reanudar"
+                                else -> "Iniciar"
+                            },
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
 
                     Spacer(modifier = Modifier.width(16.dp))
