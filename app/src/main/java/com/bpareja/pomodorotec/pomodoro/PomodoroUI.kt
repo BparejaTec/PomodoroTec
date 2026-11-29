@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -56,7 +57,10 @@ import androidx.compose.ui.graphics.Path
 import kotlin.math.sin
 
 @Composable
-fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
+fun PomodoroScreen(
+    viewModel: PomodoroViewModel = viewModel(),
+    onOpenHistory: () -> Unit = {}
+) {
     // Estados observables que controlan la UI
     val timeLeft by viewModel.timeLeft.observeAsState("25:00")        // Tiempo restante mostrado
     val isRunning by viewModel.isRunning.observeAsState(false)        // Estado del timer (corriendo/pausado)
@@ -220,6 +224,16 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
                     ) {
                         Text("Reiniciar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
+                }
+
+                // Acceso a la vista de historial (sesiones guardadas en Room)
+                TextButton(onClick = onOpenHistory) {
+                    Text(
+                        "📋 Ver historial de sesiones",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                 }
             }
             // Botón para saltar el descanso (visible solo en fase BREAK)
