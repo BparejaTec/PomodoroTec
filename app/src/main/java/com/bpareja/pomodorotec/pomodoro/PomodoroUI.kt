@@ -1,6 +1,16 @@
 package com.bpareja.pomodorotec.pomodoro
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -110,8 +120,8 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
                     painter = painterResource(id = R.drawable.pomodoro),
                     contentDescription = "Imagen de Pomodoro",
                     modifier = Modifier
-                        .size(120.dp)
-                        .padding(bottom = 16.dp)
+                        .size(90.dp)
+                        .padding(bottom = 8.dp)
                 )
 
                 // Title y resto del contenido con colores del tema
@@ -146,13 +156,11 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
-                // Timer grande
-                Text(
-                    text = timeLeft,
-                    fontSize = 48.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center
+                // Timer grande dentro del anillo animado de cuenta regresiva
+                CountdownRing(
+                    progress = progress,
+                    timeLeft = timeLeft,
+                    color = if (currentPhase == Phase.FOCUS) Color(0xFFB22222) else Color(0xFF2E8B57)
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -232,7 +240,7 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
                     ),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 70.dp)
+                        .padding(bottom = 24.dp)
                 ) {
                     Text("Saltar Descanso", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
@@ -248,6 +256,42 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
             ) {
                 Text("Actualizar", color = Color(0xFFB22222), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+// Anillo de cuenta regresiva: se vacía cada segundo y se vuelve a llenar al iniciar cada sesión
+@Composable
+fun CountdownRing(progress: Float, timeLeft: String, color: Color, modifier: Modifier = Modifier) {
+    // Anima el arco desde su valor anterior hasta el nuevo para que no avance a saltos
+    val remaining by animateFloatAsState(
+        targetValue = 1f - progress,
+        animationSpec = tween(durationMillis = 900, easing = LinearEasing),
+        label = "anillo"
+    )
+    // El color cambia suavemente al pasar de concentración (rojo) a descanso (verde)
+    val ringColor by animateColorAsState(targetValue = color, animationSpec = tween(600), label = "color")
+
+    Box(modifier = modifier.size(210.dp), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+            val stroke = Stroke(width = 14.dp.toPx(), cap = StrokeCap.Round)
+            drawArc(ringColor.copy(alpha = 0.15f), 0f, 360f, useCenter = false, style = stroke)
+            drawArc(ringColor, -90f, 360f * remaining, useCenter = false, style = stroke)
+        }
+        // Cada segundo el número nuevo baja desde arriba y el anterior sale hacia abajo
+        AnimatedContent(
+            targetState = timeLeft,
+            transitionSpec = {
+                (slideInVertically(tween(250)) { -it / 2 } + fadeIn(tween(250))) togetherWith (slideOutVertically(tween(250)) { it / 2 } + fadeOut(tween(150)))
+            },
+            label = "cuenta"
+        ) { time ->
+            Text(
+                text = time,
+                fontSize = 46.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
     }
 }
