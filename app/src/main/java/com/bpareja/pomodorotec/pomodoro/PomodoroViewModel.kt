@@ -19,6 +19,9 @@ import com.bpareja.pomodorotec.MainActivity
 import com.bpareja.pomodorotec.PomodoroReceiver
 import com.bpareja.pomodorotec.R
 import com.bpareja.pomodorotec.utils.DataSyncManager
+import com.bpareja.pomodorotec.utils.MonthlyStatsData
+import com.bpareja.pomodorotec.utils.StatsManager
+import com.bpareja.pomodorotec.utils.WeeklyStatsData
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 
@@ -56,6 +59,9 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     private val _progress = MutableLiveData(0f) // Progreso (0-1)
     val progress: LiveData<Float> = _progress
 
+    private val _statsVersion = MutableLiveData(0) // Notifica cambios en estadísticas
+    val statsVersion: LiveData<Int> = _statsVersion
+
     // Variables de control del timer
     private var countDownTimer: CountDownTimer? = null
 
@@ -90,6 +96,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     fun startTimer() {
         countDownTimer?.cancel()
         _isRunning.value = true
+        updateWidgetData()
 
         countDownTimer = object : CountDownTimer(timeRemainingInMillis, 1000) {
             override fun onTick(millisUntilFinished: Long) {
@@ -107,7 +114,11 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
                 _isRunning.value = false
                 _progress.value = 1f
                 when (_currentPhase.value) {
-                    Phase.FOCUS -> startBreakSession()
+                    Phase.FOCUS -> {
+                        StatsManager.recordCompletedSession(context)
+                        _statsVersion.value = (_statsVersion.value ?: 0) + 1
+                        startBreakSession()
+                    }
                     Phase.BREAK -> startFocusSession()
                     null -> {}
                 }
@@ -134,7 +145,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     fun pauseTimer() {
         countDownTimer?.cancel()
         _isRunning.value = false
-        // Actualizar notificación si quieres aquí
+        updateWidgetData()
     }
 
     fun resetTimer() {
@@ -150,6 +161,33 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         updateWidgetData()
     }
 
+    fun getWeeklyStats(weekOffset: Int = 0): WeeklyStatsData {
+        return StatsManager.getWeeklyStats(context, weekOffset = weekOffset)
+    }
+
+    fun getMonthlyStats(monthOffset: Int = 0): MonthlyStatsData {
+        return StatsManager.getMonthlyStats(context, monthOffset = monthOffset)
+    }
+
+    fun isDemoStatsActive(): Boolean = StatsManager.isDemoDataActive(context)
+
+    fun hasAnyStats(): Boolean = StatsManager.hasAnyRecordedStats(context)
+
+    fun seedDemoStats() {
+        StatsManager.seedDemoData(context)
+        _statsVersion.value = (_statsVersion.value ?: 0) + 1
+    }
+
+    fun clearAllStats() {
+        StatsManager.clearAllStats(context)
+        _statsVersion.value = (_statsVersion.value ?: 0) + 1
+    }
+
+    fun setDailyGoalMinutes(minutes: Int) {
+        StatsManager.setDailyGoalMinutes(context, minutes)
+        _statsVersion.value = (_statsVersion.value ?: 0) + 1
+    }
+
     // -------------- ACTUALIZACIÓN DE WIDGET -----------------
 
     private fun updateWidgetData() {
@@ -159,6 +197,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             putString("phase", _currentPhase.value?.let { if (it == Phase.FOCUS) "Concentración" else "Descanso" } ?: "Concentración")
             putString("timeLeft", _timeLeft.value ?: "25:00")
             putInt("progress", ((1f - (timeRemainingInMillis.toFloat() / totalTimeInMillis.toFloat())) * 100).toInt())
+            putBoolean("isRunning", _isRunning.value ?: false)
             apply()
         }
         // Fuerza actualización de widget
