@@ -90,6 +90,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     fun startTimer() {
         countDownTimer?.cancel()
         _isRunning.value = true
+        updateWidgetData()
 
         countDownTimer = object : CountDownTimer(timeRemainingInMillis, 1000) {
             override fun onTick(millisUntilFinished: Long) {
@@ -134,7 +135,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     fun pauseTimer() {
         countDownTimer?.cancel()
         _isRunning.value = false
-        // Actualizar notificación si quieres aquí
+        updateWidgetData()
     }
 
     fun resetTimer() {
@@ -159,6 +160,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             putString("phase", _currentPhase.value?.let { if (it == Phase.FOCUS) "Concentración" else "Descanso" } ?: "Concentración")
             putString("timeLeft", _timeLeft.value ?: "25:00")
             putInt("progress", ((1f - (timeRemainingInMillis.toFloat() / totalTimeInMillis.toFloat())) * 100).toInt())
+            putBoolean("isRunning", _isRunning.value ?: false)
             apply()
         }
         // Fuerza actualización de widget
