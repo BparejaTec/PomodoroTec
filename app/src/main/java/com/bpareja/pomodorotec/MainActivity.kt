@@ -4,12 +4,15 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.bpareja.pomodorotec.R
 import com.bpareja.pomodorotec.pomodoro.PomodoroViewModel
 import androidx.activity.viewModels
 import com.bpareja.pomodorotec.pomodoro.PomodoroScreen
@@ -41,8 +44,16 @@ class MainActivity : ComponentActivity() {
             val name = "Canal Pomodoro"
             val descriptionText = "Notificaciones para el temporizador Pomodoro"
             val importance = NotificationManager.IMPORTANCE_HIGH
+            val soundUri = Uri.parse("android.resource://${packageName}/${R.raw.bts_notification}")
+            val audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
             val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
                 description = descriptionText
+                setSound(soundUri, audioAttributes)
+                enableVibration(true)
+                setVibrationPattern(longArrayOf(0, 120, 80, 120, 80, 220))
             }
             val notificationManager: NotificationManager =
                 getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -66,7 +77,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val CHANNEL_ID = "pomodoro_channel"
+        const val CHANNEL_ID = "pomodoro_channel_v2"
         private const val REQUEST_CODE = 1
         const val NOTIFICATION_ID = 1
     }
