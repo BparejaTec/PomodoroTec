@@ -211,11 +211,9 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         else
             longArrayOf(0, 300, 200, 300)
 
-        // Sonido propio guardado en res/raw (uno por fase)
+        // Sonido de notificación elegido para la app
         val customSoundUri = Uri.parse(
-            "android.resource://${context.packageName}/" +
-                if (_currentPhase.value == Phase.FOCUS) R.raw.pomodoro_focus_chime
-                else R.raw.pomodoro_break_chime
+            "android.resource://${context.packageName}/${R.raw.bts_notification}"
         )
 
         // Intents para acciones
