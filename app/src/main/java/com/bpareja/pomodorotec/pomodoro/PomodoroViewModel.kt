@@ -181,14 +181,14 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         )
 
         val customTitle = when (_currentPhase.value) {
-            Phase.FOCUS -> "🍅 ¡A concentrarse, Ruth!"
-            Phase.BREAK -> "🌿 ¡Pausa merecida, Ruth!"
+            Phase.FOCUS -> "🐱 ¡A concentrarse, Ruth!"
+            Phase.BREAK -> "🐾 ¡Pausa merecida, Ruth!"
             else -> title
         }
         val formattedTime = _timeLeft.value?.let { if (it != "00:00") it else "Finalizado" } ?: "25:00"
         val customMessage = when (_currentPhase.value) {
-            Phase.FOCUS -> "⏳ Te quedan $formattedTime\n💪 ¡Tú puedes, sigue así!"
-            Phase.BREAK -> "⏳ Te quedan $formattedTime\n🧘 Respira y recarga energía."
+            Phase.FOCUS -> "⏳ Te quedan $formattedTime\n💜 ¡Tú puedes, sigue así!"
+            Phase.BREAK -> "⏳ Te quedan $formattedTime\n🐾 Respira y recarga energía."
             else -> message
         }
         // Imagen del gatito kawaii en tono morado/lavanda según la fase
