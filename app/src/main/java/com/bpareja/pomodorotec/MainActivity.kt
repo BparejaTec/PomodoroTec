@@ -57,6 +57,9 @@ class MainActivity : ComponentActivity() {
             }
             val notificationManager: NotificationManager =
                 getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            // Borramos los canales anteriores para que Android no reutilice un sonido viejo
+            notificationManager.deleteNotificationChannel("pomodoro_channel")
+            notificationManager.deleteNotificationChannel("pomodoro_channel_v2")
             notificationManager.createNotificationChannel(channel)
         }
     }
@@ -77,7 +80,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val CHANNEL_ID = "pomodoro_channel_v2"
+        const val CHANNEL_ID = "pomodoro_channel_v3"
         private const val REQUEST_CODE = 1
         const val NOTIFICATION_ID = 1
     }
