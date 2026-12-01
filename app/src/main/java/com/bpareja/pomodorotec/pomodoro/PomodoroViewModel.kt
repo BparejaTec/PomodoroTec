@@ -191,14 +191,19 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             Phase.BREAK -> "⏳ Te quedan $formattedTime\n🧘 Respira y recarga energía."
             else -> message
         }
+        // Imagen del gatito kawaii en tono morado/lavanda según la fase
         val bigImage = BitmapFactory.decodeResource(
             context.resources,
-            if (_currentPhase.value == Phase.FOCUS) R.drawable.focus_image
-            else R.drawable.break_image
+            if (_currentPhase.value == Phase.FOCUS) R.drawable.notif_cat_focus
+            else R.drawable.notif_cat_break
         )
         val style = NotificationCompat.BigPictureStyle().bigPicture(bigImage)
 
-        val notificationColor = if (_currentPhase.value == Phase.FOCUS) Color.rgb(178, 34, 34) else Color.rgb(46, 139, 87)
+        // Color de acento de la notificación en paleta pastel
+        val notificationColor = if (_currentPhase.value == Phase.FOCUS)
+            Color.rgb(166, 107, 197)
+        else
+            Color.rgb(201, 154, 229)
 
         val vibrationPattern = if (_currentPhase.value == Phase.FOCUS)
             longArrayOf(0, 100, 100, 100)
