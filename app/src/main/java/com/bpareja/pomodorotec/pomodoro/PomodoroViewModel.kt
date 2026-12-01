@@ -241,6 +241,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             .setContentTitle(customTitle)
             .setContentText(customMessage)
             .setStyle(style)
+            .setLargeIcon(bigImage)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(pendingIntent)
