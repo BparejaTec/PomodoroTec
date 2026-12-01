@@ -7,7 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.media.RingtoneManager
+import android.net.Uri
 import android.os.CountDownTimer
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -205,10 +205,18 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         else
             Color.rgb(201, 154, 229)
 
+        // Vibración personalizada: dos pulsos cortos para concentración, pulsos largos para descanso
         val vibrationPattern = if (_currentPhase.value == Phase.FOCUS)
-            longArrayOf(0, 100, 100, 100)
+            longArrayOf(0, 120, 80, 120, 80, 220)
         else
-            longArrayOf(0, 500, 500)
+            longArrayOf(0, 300, 200, 300)
+
+        // Sonido propio guardado en res/raw (uno por fase)
+        val customSoundUri = Uri.parse(
+            "android.resource://${context.packageName}/" +
+                if (_currentPhase.value == Phase.FOCUS) R.raw.pomodoro_focus_chime
+                else R.raw.pomodoro_break_chime
+        )
 
         // Intents para acciones
         val pauseIntent = Intent(context, PomodoroReceiver::class.java).apply { action = "PAUSE_TIMER" }
@@ -253,12 +261,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             .setLights(notificationColor, 1000, 1000)
             .setVibrate(vibrationPattern)
             .setProgress(100, progress, false)
-            .setSound(
-                RingtoneManager.getDefaultUri(
-                    if (_currentPhase.value == Phase.FOCUS) RingtoneManager.TYPE_RINGTONE
-                    else RingtoneManager.TYPE_NOTIFICATION
-                )
-            )
+            .setSound(customSoundUri)
             // Botones
             .addAction(R.drawable.baseline_pause_circle_24, "Pausar", pausePendingIntent)
             .addAction(R.drawable.ic_resume, "Reanudar", resumePendingIntent)
