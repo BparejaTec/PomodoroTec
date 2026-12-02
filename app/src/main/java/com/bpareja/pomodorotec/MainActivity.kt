@@ -38,15 +38,26 @@ class MainActivity : ComponentActivity() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val notificationManager: NotificationManager =
+                getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
             val name = "Canal Pomodoro"
             val descriptionText = "Notificaciones para el temporizador Pomodoro"
             val importance = NotificationManager.IMPORTANCE_HIGH
             val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
                 description = descriptionText
             }
-            val notificationManager: NotificationManager =
-                getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)
+
+            val chatbotChannel = NotificationChannel(
+                CHATBOT_CHANNEL_ID,
+                "Asistente Pomodoro IA",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Notificaciones de análisis de tareas y estimación de sesiones Pomodoro"
+                enableVibration(true)
+            }
+            notificationManager.createNotificationChannel(chatbotChannel)
         }
     }
 
@@ -67,7 +78,9 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val CHANNEL_ID = "pomodoro_channel"
+        const val CHATBOT_CHANNEL_ID = "pomodoro_chatbot_channel"
         private const val REQUEST_CODE = 1
         const val NOTIFICATION_ID = 1
+        const val NOTIFICATION_ID_CHATBOT = 200
     }
 }
