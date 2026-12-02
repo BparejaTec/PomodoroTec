@@ -27,21 +27,6 @@ enum class Phase {
     FOCUS, BREAK
 }
 
-// ---------------- DURACIONES ----------------
-// MODO PRUEBA: 10 s de concentración y 5 s de descanso.
-// Para volver a lo normal, usa:
-//   FOCUS_MILLIS = 25 * 60 * 1000L
-//   BREAK_MILLIS = 5 * 60 * 1000L
-private const val FOCUS_MILLIS = 10 * 1000L
-private const val BREAK_MILLIS = 5 * 1000L
-
-// Convierte milisegundos a texto "mm:ss"
-private fun formatMillis(millis: Long): String {
-    val minutes = (millis / 1000) / 60
-    val seconds = (millis / 1000) % 60
-    return String.format("%02d:%02d", minutes, seconds)
-}
-
 class PomodoroViewModel(application: Application) : AndroidViewModel(application) {
     init {
         instance = this
@@ -57,7 +42,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     private val context = getApplication<Application>().applicationContext
 
     // Estados observables (LiveData)
-    private val _timeLeft = MutableLiveData(formatMillis(FOCUS_MILLIS)) // Tiempo mostrado en UI
+    private val _timeLeft = MutableLiveData("25:00") // Tiempo mostrado en UI
     val timeLeft: LiveData<String> = _timeLeft
 
     private val _isRunning = MutableLiveData(false) // Estado del timer
@@ -75,21 +60,21 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     // Variables de control del timer
     private var countDownTimer: CountDownTimer? = null
 
-    private var totalTimeInMillis: Long = FOCUS_MILLIS // Tiempo total de la fase
-    private var timeRemainingInMillis: Long = FOCUS_MILLIS // Tiempo inicial para FOCUS
+    private var totalTimeInMillis: Long = 25 * 60 * 1000L // Tiempo total (25 min)
+    private var timeRemainingInMillis: Long = 25 * 60 * 1000L // Tiempo inicial para FOCUS
 
     // NUEVO: datos de la última sesión de concentración completada (para el evento de calendario)
     private var lastSessionEndMillis: Long = 0L
-    private var lastSessionDurationMillis: Long = FOCUS_MILLIS
+    private var lastSessionDurationMillis: Long = 25 * 60 * 1000L
 
     // ----------- FUNCIONES PRINCIPALES ------------
 
     fun startFocusSession() {
         countDownTimer?.cancel()
         _currentPhase.value = Phase.FOCUS
-        timeRemainingInMillis = FOCUS_MILLIS
+        timeRemainingInMillis = 25 * 60 * 1000L
         totalTimeInMillis = timeRemainingInMillis
-        _timeLeft.value = formatMillis(FOCUS_MILLIS)
+        _timeLeft.value = "25:00"
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = false
         showNotification("Inicio de Concentración", "La sesión de concentración ha comenzado.")
@@ -102,9 +87,9 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         lastSessionEndMillis = System.currentTimeMillis()
 
         _currentPhase.value = Phase.BREAK
-        timeRemainingInMillis = BREAK_MILLIS
+        timeRemainingInMillis = 5 * 60 * 1000L
         totalTimeInMillis = timeRemainingInMillis
-        _timeLeft.value = formatMillis(BREAK_MILLIS)
+        _timeLeft.value = "05:00"
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = true
         showNotification("Inicio de Descanso", "La sesión de descanso ha comenzado.")
@@ -165,9 +150,9 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         countDownTimer?.cancel()
         _isRunning.value = false
         _currentPhase.value = Phase.FOCUS
-        timeRemainingInMillis = FOCUS_MILLIS
+        timeRemainingInMillis = 25 * 60 * 1000L
         totalTimeInMillis = timeRemainingInMillis
-        _timeLeft.value = formatMillis(FOCUS_MILLIS)
+        _timeLeft.value = "25:00"
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = false
         // Actualizar widget aquí también si quieres
@@ -251,13 +236,14 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         )
 
         // NUEVO: intent que abre el calendario con la sesión completada ya rellenada
+        val sessionSeconds = lastSessionDurationMillis / 1000
+        val sessionText = String.format("%02d:%02d", sessionSeconds / 60, sessionSeconds % 60)
         val calendarIntent = Intent(Intent.ACTION_INSERT).apply {
             data = CalendarContract.Events.CONTENT_URI
             putExtra(CalendarContract.Events.TITLE, "🍅 Sesión Pomodoro completada")
             putExtra(
                 CalendarContract.Events.DESCRIPTION,
-                "Sesión de concentración de ${formatMillis(lastSessionDurationMillis)} " +
-                        "completada con PomodoroTec."
+                "Sesión de concentración de $sessionText completada con PomodoroTec."
             )
             putExtra(
                 CalendarContract.EXTRA_EVENT_BEGIN_TIME,
