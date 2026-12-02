@@ -65,6 +65,12 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
 
     private var completedPomodoros = 0 // Se envía al reloj para mostrar el avance
 
+    init {
+        // Al abrir la app se envía el estado inicial, así el reloj muestra el temporizador
+        // sin esperar a que el usuario presione Iniciar
+        publishWearState()
+    }
+
     // ----------- FUNCIONES PRINCIPALES ------------
 
     fun startFocusSession() {
