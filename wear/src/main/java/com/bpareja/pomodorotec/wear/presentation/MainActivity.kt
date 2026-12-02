@@ -1,8 +1,3 @@
-/* While this template provides a good starting point for using Wear Compose, you can always
- * take a look at https://github.com/android/wear-os-samples/tree/main/ComposeStarter to find the
- * most up to date changes to the libraries and their usages.
- */
-
 package com.bpareja.pomodorotec.wear.presentation
 
 import android.os.Bundle
@@ -16,25 +11,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.bpareja.pomodorotec.wear.presentation.theme.PomodoroTecTheme
-import com.bpareja.pomodorotec.wear.presentation.datalayer.DataReceiver
 import com.bpareja.pomodorotec.wear.presentation.ui.WearPomodoroScreen
 import com.bpareja.pomodorotec.wear.presentation.viewmodel.WearPomodoroViewModel
 
 class MainActivity : ComponentActivity() {
+
+    // AndroidViewModel: se crea con la fábrica por defecto y recibe el Application
+    private val viewModel: WearPomodoroViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        // Inicializa el DataReceiver
-        val dataReceiver = DataReceiver()
-
-        // Crea una instancia del ViewModel utilizando el ViewModelProvider
-        val viewModel: WearPomodoroViewModel by viewModels {
-            WearPomodoroViewModel.provideFactory(dataReceiver)
-        }
-
         setContent {
-            WearApp(viewModel) // Asegúrate de estar pasando el ViewModel aquí
+            WearApp(viewModel)
         }
     }
 }
