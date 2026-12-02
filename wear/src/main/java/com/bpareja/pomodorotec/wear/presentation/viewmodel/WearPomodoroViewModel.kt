@@ -6,7 +6,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.bpareja.pomodorotec.utils.DataSyncManager
+import com.bpareja.pomodorotec.wear.presentation.datalayer.PhoneMessenger
+import com.bpareja.pomodorotec.wear.presentation.datalayer.WearProtocol
 import com.bpareja.pomodorotec.wear.presentation.datalayer.DataReceiver
 
 class WearPomodoroViewModel(private val dataReceiver: DataReceiver) : ViewModel() {
@@ -23,14 +24,14 @@ class WearPomodoroViewModel(private val dataReceiver: DataReceiver) : ViewModel(
      * Enviar acción para iniciar el temporizador al móvil.
      */
     fun startTimerAction(context: Context) {
-        DataSyncManager.sendAction(context, "start_timer")
+        PhoneMessenger.sendAction(context, WearProtocol.ACTION_START)
     }
 
     /**
      * Enviar acción para pausar el temporizador al móvil.
      */
     fun pauseTimerAction(context: Context) {
-        DataSyncManager.sendAction(context, "pause_timer")
+        PhoneMessenger.sendAction(context, WearProtocol.ACTION_PAUSE)
     }
 
     /**

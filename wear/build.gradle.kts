@@ -9,7 +9,8 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.bpareja.pomodorotec.wear"
+        // Debe ser igual al del teléfono para que la Wearable Data Layer los conecte
+        applicationId = "com.bpareja.pomodorotec"
         minSdk = 28
         targetSdk = 35
         versionCode = 1
@@ -68,9 +69,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.compose.material)
-    implementation(project(":app"))
-    implementation(project(":app"))
-    // implementation(project(":app"))
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
