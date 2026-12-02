@@ -7,7 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.media.RingtoneManager
+import android.net.Uri
 import android.os.CountDownTimer
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -181,29 +181,40 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         )
 
         val customTitle = when (_currentPhase.value) {
-            Phase.FOCUS -> "🎯 ¡Tiempo de Concentración!"
-            Phase.BREAK -> "☕ ¡Momento de Descanso!"
+            Phase.FOCUS -> "🐱 ¡A concentrarse, Ruth!"
+            Phase.BREAK -> "🐾 ¡Pausa merecida, Ruth!"
             else -> title
         }
         val formattedTime = _timeLeft.value?.let { if (it != "00:00") it else "Finalizado" } ?: "25:00"
         val customMessage = when (_currentPhase.value) {
-            Phase.FOCUS -> "⏰ Restan $formattedTime\n💪 ¡Mantén el enfoque!"
-            Phase.BREAK -> "⏰ Restan $formattedTime\n🧘‍♂️ ¡Relájate unos minutos!"
+            Phase.FOCUS -> "⏳ Te quedan $formattedTime\n💜 ¡Tú puedes, sigue así!"
+            Phase.BREAK -> "⏳ Te quedan $formattedTime\n🐾 Respira y recarga energía."
             else -> message
         }
+        // Imagen del gatito kawaii en tono morado/lavanda según la fase
         val bigImage = BitmapFactory.decodeResource(
             context.resources,
-            if (_currentPhase.value == Phase.FOCUS) R.drawable.focus_image
-            else R.drawable.break_image
+            if (_currentPhase.value == Phase.FOCUS) R.drawable.notif_cat_focus
+            else R.drawable.notif_cat_break
         )
         val style = NotificationCompat.BigPictureStyle().bigPicture(bigImage)
 
-        val notificationColor = if (_currentPhase.value == Phase.FOCUS) Color.rgb(178, 34, 34) else Color.rgb(46, 139, 87)
-
-        val vibrationPattern = if (_currentPhase.value == Phase.FOCUS)
-            longArrayOf(0, 100, 100, 100)
+        // Color de acento de la notificación en paleta pastel
+        val notificationColor = if (_currentPhase.value == Phase.FOCUS)
+            Color.rgb(166, 107, 197)
         else
-            longArrayOf(0, 500, 500)
+            Color.rgb(201, 154, 229)
+
+        // Vibración personalizada: dos pulsos cortos para concentración, pulsos largos para descanso
+        val vibrationPattern = if (_currentPhase.value == Phase.FOCUS)
+            longArrayOf(0, 120, 80, 120, 80, 220)
+        else
+            longArrayOf(0, 300, 200, 300)
+
+        // Sonido de notificación elegido para la app
+        val customSoundUri = Uri.parse(
+            "android.resource://${context.packageName}/${R.raw.bts_notification}"
+        )
 
         // Intents para acciones
         val pauseIntent = Intent(context, PomodoroReceiver::class.java).apply { action = "PAUSE_TIMER" }
@@ -236,21 +247,19 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             .setContentTitle(customTitle)
             .setContentText(customMessage)
             .setStyle(style)
+            .setLargeIcon(bigImage)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(true) // Suena y vibra solo la primera vez, no en cada actualización
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // Se ve el contenido en la pantalla de bloqueo
             .setColor(notificationColor)
             .setColorized(true)
             .setLights(notificationColor, 1000, 1000)
             .setVibrate(vibrationPattern)
             .setProgress(100, progress, false)
-            .setSound(
-                RingtoneManager.getDefaultUri(
-                    if (_currentPhase.value == Phase.FOCUS) RingtoneManager.TYPE_RINGTONE
-                    else RingtoneManager.TYPE_NOTIFICATION
-                )
-            )
+            .setSound(customSoundUri)
             // Botones
             .addAction(R.drawable.baseline_pause_circle_24, "Pausar", pausePendingIntent)
             .addAction(R.drawable.ic_resume, "Reanudar", resumePendingIntent)

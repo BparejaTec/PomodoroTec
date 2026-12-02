@@ -7,11 +7,14 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,13 +22,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -36,6 +40,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -43,267 +48,398 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bpareja.pomodorotec.R
+import com.bpareja.pomodorotec.ui.theme.DeepPurple
+import com.bpareja.pomodorotec.ui.theme.LavenderBackground
+import com.bpareja.pomodorotec.ui.theme.LilacPastel
+import com.bpareja.pomodorotec.ui.theme.MalvaPurple
+import com.bpareja.pomodorotec.ui.theme.PastelPink
 import com.bpareja.pomodorotec.ui.theme.PomodoroTecTheme
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.Path
+import com.bpareja.pomodorotec.ui.theme.SoftViolet
+import com.bpareja.pomodorotec.ui.theme.WarmWhite
 import kotlin.math.sin
 
 @Composable
 fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
-    // Estados observables que controlan la UI
-    val timeLeft by viewModel.timeLeft.observeAsState("25:00")        // Tiempo restante mostrado
-    val isRunning by viewModel.isRunning.observeAsState(false)        // Estado del timer (corriendo/pausado)
-    val currentPhase by viewModel.currentPhase.observeAsState(Phase.FOCUS) // Fase actual (FOCUS/BREAK)
-    val isSkipBreakButtonVisible by viewModel.isSkipBreakButtonVisible.observeAsState(false) // Visibilidad del botón saltar
-    var isDarkTheme by remember { mutableStateOf(false) }             // Control del tema oscuro
-    val progress by viewModel.progress.observeAsState(0f)             // Progreso de la barra (0f a 1f)
+    // Estados observables: la lógica sigue siendo exactamente la del ViewModel
+    val timeLeft by viewModel.timeLeft.observeAsState("25:00")
+    val isRunning by viewModel.isRunning.observeAsState(false)
+    val currentPhase by viewModel.currentPhase.observeAsState(Phase.FOCUS)
+    val isSkipBreakButtonVisible by viewModel.isSkipBreakButtonVisible.observeAsState(false)
+    var isDarkTheme by remember { mutableStateOf(false) }
+    val progress by viewModel.progress.observeAsState(0f)
 
-    // Contenedor principal con tema
     PomodoroTecTheme(darkTheme = isDarkTheme) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(16.dp)
-        ) {
-            // Switch de tema oscuro en la esquina superior derecha
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Modo oscuro",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(end = 8.dp),
-                    fontSize = 14.sp
-                )
-                Switch(
-                    checked = isDarkTheme,
-                    onCheckedChange = { isDarkTheme = it },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.primary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
-                        uncheckedThumbColor = MaterialTheme.colorScheme.onBackground,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            LavenderBackground,
+                            WarmWhite,
+                            PastelPink.copy(alpha = 0.35f)
+                        )
                     )
                 )
-            }
-            // Contenido principal centrado
+        ) {
+            KawaiiBackground()
+
             Column(
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(bottom = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Pomodoro image
-                Image(
-                    painter = painterResource(id = R.drawable.pomodoro),
-                    contentDescription = "Imagen de Pomodoro",
-                    modifier = Modifier
-                        .size(120.dp)
-                        .padding(bottom = 16.dp)
+                TopBar(
+                    isDarkTheme = isDarkTheme,
+                    onDarkThemeChange = { isDarkTheme = it },
+                    onUpdate = { viewModel.updateDurations(25, 5) }
                 )
 
-                // Title y resto del contenido con colores del tema
-                Text(
-                    text = "Método Pomodoro",
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center
-                )
+                Spacer(Modifier.height(6.dp))
 
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Alterna intervalos de 25 minutos de concentración y 5 minutos de descanso para mejorar tu productividad.",
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-
-                Spacer(modifier = Modifier.height(32.dp))
-                // Indicador de fase actual
-                Text(
-                    text = when (currentPhase) {
-                        Phase.FOCUS -> "Tiempo de concentración"
-                        Phase.BREAK -> "Tiempo de descanso"
-                    },
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-                // Timer grande
-                Text(
-                    text = timeLeft,
-                    fontSize = 48.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Contenedor con padding y sombra para la barra de progreso
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 24.dp)
-                        .shadow(
-                            elevation = 4.dp,
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                ) {
-                    // Barra de progreso personalizada
-                    CustomProgressBar(
-                        progress = progress,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp)
-                    )
-                }
-
-                // Porcentaje debajo de la barra
-                Text(
-                    // Porcentaje de progreso
-                    text = "${(progress * 100).toInt()}%",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-                AnimatedWave(
-                    color = if (currentPhase == Phase.FOCUS) Color(0xFFB22222) else Color(0xFF2E8B57),
+                // Bloque centrado entre la barra superior y los botones
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(100.dp) // altura ajustable
+                        .weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    KawaiiStudyScene()
+                    Spacer(Modifier.height(2.dp))
+                    TitleCapsule()
+                    Spacer(Modifier.height(12.dp))
+                    TimerCloud(timeLeft = timeLeft, phase = currentPhase)
+                    Spacer(Modifier.height(12.dp))
+                    ProgressSection(progress = progress)
+                }
+
+                ActionButtons(
+                    isRunning = isRunning,
+                    onStart = { viewModel.startFocusSession() },
+                    onReset = { viewModel.resetTimer() }
                 )
-                // Botones con colores del tema
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Button(
-                        onClick = { viewModel.startFocusSession() },
-                        enabled = !isRunning,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        )
-                    ) {
-                        Text("Iniciar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    }
 
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Button(
-                        onClick = { viewModel.resetTimer() },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Text("Reiniciar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    }
+                if (isSkipBreakButtonVisible) {
+                    Spacer(Modifier.height(10.dp))
+                    SkipBreakButton(onClick = { PomodoroViewModel.skipBreak() })
                 }
-            }
-            // Botón para saltar el descanso (visible solo en fase BREAK)
-            if (isSkipBreakButtonVisible) {
-                Button(
-                    onClick = { PomodoroViewModel.skipBreak() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 70.dp)
-                ) {
-                    Text("Saltar Descanso", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            Button(
-                onClick = {
-                    val sessionDuration = 25 // Puedes reemplazarlo con la duración configurada por el usuario
-                    val breakDuration = 5    // Puedes reemplazarlo con la duración configurada por el usuario
-                    viewModel.updateDurations(sessionDuration, breakDuration)
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White)
-            ) {
-                Text("Actualizar", color = Color(0xFFB22222), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
             }
         }
     }
 }
 
-// Barra de progreso personalizada con efecto de brillo
 @Composable
-fun CustomProgressBar(
-    progress: Float,
-    modifier: Modifier = Modifier
+private fun TopBar(
+    isDarkTheme: Boolean,
+    onDarkThemeChange: (Boolean) -> Unit,
+    onUpdate: () -> Unit
 ) {
-    // Contenedor exterior con fondo
-    Box(
-        modifier = modifier
-            .height(24.dp) // Altura aumentada
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp)) // Bordes redondeados
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // Barra de progreso interior con efecto shimmer
-        Box(
+        Button(
+            onClick = onUpdate,
+            shape = RoundedCornerShape(22.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary
+            ),
             modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(progress)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.primary)
-                .shimmerEffect() // Efecto de brillo
+                .height(36.dp)
+                .shadow(4.dp, RoundedCornerShape(22.dp), ambientColor = SoftViolet, spotColor = SoftViolet)
+        ) {
+            Text("Actualizar", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Modo oscuro",
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(Modifier.width(6.dp))
+            Switch(
+                checked = isDarkTheme,
+                onCheckedChange = onDarkThemeChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = MalvaPurple,
+                    uncheckedThumbColor = Color.White,
+                    uncheckedTrackColor = LilacPastel
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun KawaiiStudyScene() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(262.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier
+                .size(212.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(LilacPastel.copy(alpha = 0.55f), Color.Transparent)
+                    )
+                )
+        )
+        Text("♥", color = PastelPink, fontSize = 22.sp, modifier = Modifier.offset(x = (-82).dp, y = (-64).dp))
+        Text("✦", color = SoftViolet, fontSize = 20.sp, modifier = Modifier.offset(x = (90).dp, y = (-46).dp))
+        Text("🐾", fontSize = 18.sp, modifier = Modifier.offset(x = (-94).dp, y = (58).dp))
+        Text("✦", color = SoftViolet, fontSize = 14.sp, modifier = Modifier.offset(x = (84).dp, y = (62).dp))
+        Image(
+            painter = painterResource(id = R.drawable.kawaii_cat_study),
+            contentDescription = "Gatito kawaii estudiando",
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(250.dp),
+            contentScale = ContentScale.Fit
         )
     }
 }
-// Efecto de brillo animado para la barra de progreso
+
+@Composable
+private fun TitleCapsule() {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(LilacPastel, PastelPink.copy(alpha = 0.7f))
+                )
+            )
+            .border(1.dp, SoftViolet.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
+            .padding(horizontal = 22.dp, vertical = 6.dp)
+    ) {
+        Text(
+            "Pomodoro ♥",
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+}
+
+@Composable
+private fun TimerCloud(timeLeft: String, phase: Phase) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(10.dp, RoundedCornerShape(36.dp), ambientColor = SoftViolet, spotColor = SoftViolet)
+            .clip(RoundedCornerShape(36.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(2.dp, LilacPastel, RoundedCornerShape(36.dp))
+            .padding(vertical = 18.dp, horizontal = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = when (phase) {
+                    Phase.FOCUS -> "🐾 Concentración"
+                    Phase.BREAK -> "🐾 Descanso"
+                },
+                color = MalvaPurple,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = timeLeft,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 56.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 2.sp
+            )
+            Text("✦   ✦", color = SoftViolet, fontSize = 12.sp)
+        }
+        Text(
+            "✦",
+            color = PastelPink,
+            fontSize = 16.sp,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 10.dp)
+        )
+        Text(
+            "♥",
+            color = PastelPink,
+            fontSize = 14.sp,
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 10.dp)
+        )
+    }
+}
+
+@Composable
+private fun ProgressSection(progress: Float) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("✦", color = SoftViolet, fontSize = 14.sp)
+            Spacer(Modifier.width(8.dp))
+            CustomProgressBar(progress = progress, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
+            Text("✦", color = SoftViolet, fontSize = 14.sp)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "${(progress * 100).toInt()}%",
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+fun CustomProgressBar(progress: Float, modifier: Modifier = Modifier) {
+    val value = progress.coerceIn(0f, 1f)
+    Box(
+        modifier
+            .height(16.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, LilacPastel, RoundedCornerShape(10.dp))
+    ) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(value)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Brush.horizontalGradient(listOf(SoftViolet, MalvaPurple)))
+                .shimmerEffect()
+        )
+    }
+}
+
 @Composable
 fun Modifier.shimmerEffect(): Modifier = composed {
-    // Animación infinita para el efecto de brillo
     val transition = rememberInfiniteTransition()
-    val translateAnim = transition.animateFloat(
+    val translateAnim by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1000f,
         animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = 1200,
-                easing = FastOutSlowInEasing
-            ),
+            animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
         ), label = ""
     )
-    // Aplica el gradiente animado
     background(
         brush = Brush.linearGradient(
             colors = listOf(
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                MaterialTheme.colorScheme.primary,
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
+                SoftViolet.copy(alpha = 0.85f),
+                PastelPink.copy(alpha = 0.85f),
+                SoftViolet.copy(alpha = 0.85f)
             ),
-            start = Offset(x = translateAnim.value - 1000, y = 0f),
-            end = Offset(x = translateAnim.value, y = 0f)
+            start = Offset(x = translateAnim - 1000, y = 0f),
+            end = Offset(x = translateAnim, y = 0f)
         )
+    )
+}
+
+@Composable
+private fun ActionButtons(
+    isRunning: Boolean,
+    onStart: () -> Unit,
+    onReset: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
+    ) {
+        JellyButton("▶  Iniciar", onStart, enabled = !isRunning)
+        JellyButton("↻  Reiniciar", onReset, enabled = true)
+    }
+}
+
+@Composable
+private fun JellyButton(label: String, onClick: () -> Unit, enabled: Boolean) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(28.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MalvaPurple,
+            contentColor = Color.White,
+            disabledContainerColor = LilacPastel.copy(alpha = 0.7f),
+            disabledContentColor = DeepPurple.copy(alpha = 0.5f)
+        ),
+        modifier = Modifier
+            .width(140.dp)
+            .height(52.dp)
+            .shadow(6.dp, RoundedCornerShape(28.dp), ambientColor = SoftViolet, spotColor = SoftViolet)
+    ) {
+        Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun SkipBreakButton(onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = PastelPink,
+            contentColor = DeepPurple
+        ),
+        modifier = Modifier
+            .height(42.dp)
+            .shadow(5.dp, RoundedCornerShape(24.dp), ambientColor = SoftViolet, spotColor = SoftViolet)
+    ) {
+        Text("Saltar descanso ✨", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun BoxScope.KawaiiBackground() {
+    Box(
+        Modifier
+            .size(220.dp)
+            .offset(x = (-90).dp, y = (-70).dp)
+            .clip(CircleShape)
+            .background(SoftViolet.copy(alpha = 0.10f))
+    )
+    Box(
+        Modifier
+            .size(180.dp)
+            .offset(x = 240.dp, y = 140.dp)
+            .clip(CircleShape)
+            .background(PastelPink.copy(alpha = 0.14f))
+    )
+    Text(
+        "♥",
+        color = PastelPink.copy(alpha = 0.5f),
+        fontSize = 26.sp,
+        modifier = Modifier.align(Alignment.TopEnd).padding(end = 30.dp, top = 100.dp)
+    )
+    Text(
+        "🐾",
+        color = SoftViolet.copy(alpha = 0.35f),
+        fontSize = 20.sp,
+        modifier = Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 150.dp)
+    )
+    AnimatedWave(
+        color = SoftViolet.copy(alpha = 0.18f),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(90.dp)
+            .align(Alignment.BottomCenter)
     )
 }
 
@@ -315,23 +451,17 @@ fun AnimatedWave(
     waveLength: Float = 200f,
     animationDurationMillis: Int = 2000
 ) {
-    // Animación que mueve la onda
     val infiniteTransition = rememberInfiniteTransition()
     val animatedOffset by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 2 * Math.PI.toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = animationDurationMillis,
-                easing = LinearEasing
-            ),
+            animation = tween(animationDurationMillis, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         )
     )
 
-    Canvas(
-        modifier = modifier
-    ) {
+    Canvas(modifier = modifier) {
         val width = size.width
         val height = size.height
         val path = Path().apply {
@@ -349,4 +479,3 @@ fun AnimatedWave(
         drawPath(path = path, color = color.copy(alpha = 0.6f))
     }
 }
-
