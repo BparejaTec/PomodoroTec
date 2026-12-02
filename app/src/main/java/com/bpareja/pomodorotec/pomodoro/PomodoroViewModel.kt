@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.media.RingtoneManager
 import android.os.CountDownTimer
+import android.provider.CalendarContract
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -62,6 +63,10 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     private var totalTimeInMillis: Long = 25 * 60 * 1000L // Tiempo total (25 min)
     private var timeRemainingInMillis: Long = 25 * 60 * 1000L // Tiempo inicial para FOCUS
 
+    // NUEVO: datos de la última sesión de concentración completada (para el evento de calendario)
+    private var lastSessionEndMillis: Long = 0L
+    private var lastSessionDurationMillis: Long = 25 * 60 * 1000L
+
     // ----------- FUNCIONES PRINCIPALES ------------
 
     fun startFocusSession() {
@@ -77,6 +82,10 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun startBreakSession() {
+        // NUEVO: guardar cuándo terminó la sesión de concentración y cuánto duró
+        lastSessionDurationMillis = totalTimeInMillis
+        lastSessionEndMillis = System.currentTimeMillis()
+
         _currentPhase.value = Phase.BREAK
         timeRemainingInMillis = 5 * 60 * 1000L
         totalTimeInMillis = timeRemainingInMillis
@@ -226,6 +235,28 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             context, 4, endIntent, PendingIntent.FLAG_IMMUTABLE
         )
 
+        // NUEVO: intent que abre el calendario con la sesión completada ya rellenada
+        val sessionSeconds = lastSessionDurationMillis / 1000
+        val sessionText = String.format("%02d:%02d", sessionSeconds / 60, sessionSeconds % 60)
+        val calendarIntent = Intent(Intent.ACTION_INSERT).apply {
+            data = CalendarContract.Events.CONTENT_URI
+            putExtra(CalendarContract.Events.TITLE, "🍅 Sesión Pomodoro completada")
+            putExtra(
+                CalendarContract.Events.DESCRIPTION,
+                "Sesión de concentración de $sessionText completada con PomodoroTec."
+            )
+            putExtra(
+                CalendarContract.EXTRA_EVENT_BEGIN_TIME,
+                lastSessionEndMillis - lastSessionDurationMillis
+            )
+            putExtra(CalendarContract.EXTRA_EVENT_END_TIME, lastSessionEndMillis)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        val calendarPendingIntent = PendingIntent.getActivity(
+            context, 5, calendarIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
         val progress = ((timeRemainingInMillis * 100) / totalTimeInMillis).toInt()
 
         val builder = NotificationCompat.Builder(context, MainActivity.CHANNEL_ID)
@@ -251,17 +282,19 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
                     else RingtoneManager.TYPE_NOTIFICATION
                 )
             )
-            // Botones
-            .addAction(R.drawable.baseline_pause_circle_24, "Pausar", pausePendingIntent)
-            .addAction(R.drawable.ic_resume, "Reanudar", resumePendingIntent)
-            .addAction(R.drawable.ic_stop, "Terminar", endPendingIntent)
 
+        // Android muestra como máximo 3 botones. En el descanso se muestran:
+        // Calendario, Saltar Descanso y Terminar. En concentración, los de siempre.
         if (_currentPhase.value == Phase.BREAK) {
-            builder.addAction(
-                R.drawable.ic_skip,
-                "Saltar Descanso",
-                skipPendingIntent
-            )
+            builder
+                .addAction(R.drawable.ic_skip, "Calendario", calendarPendingIntent)
+                .addAction(R.drawable.ic_skip, "Saltar Descanso", skipPendingIntent)
+                .addAction(R.drawable.ic_stop, "Terminar", endPendingIntent)
+        } else {
+            builder
+                .addAction(R.drawable.baseline_pause_circle_24, "Pausar", pausePendingIntent)
+                .addAction(R.drawable.ic_resume, "Reanudar", resumePendingIntent)
+                .addAction(R.drawable.ic_stop, "Terminar", endPendingIntent)
         }
 
         with(NotificationManagerCompat.from(context)) {
