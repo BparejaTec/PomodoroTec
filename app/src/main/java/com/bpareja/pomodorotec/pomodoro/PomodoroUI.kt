@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bpareja.pomodorotec.R
+import com.bpareja.pomodorotec.chatbot.ActiveTaskPlanBanner
+import com.bpareja.pomodorotec.chatbot.FloatingChatbotOverlay
 import com.bpareja.pomodorotec.ui.theme.PomodoroTecTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Path
@@ -64,6 +66,8 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
     val isSkipBreakButtonVisible by viewModel.isSkipBreakButtonVisible.observeAsState(false) // Visibilidad del botón saltar
     var isDarkTheme by remember { mutableStateOf(false) }             // Control del tema oscuro
     val progress by viewModel.progress.observeAsState(0f)             // Progreso de la barra (0f a 1f)
+    val chatMessages by viewModel.chatMessages.observeAsState(emptyList()) // Mensajes del chatbot flotante
+    val activeTaskPlan by viewModel.activeTaskPlan.observeAsState(null)    // Plan activo sugerido por el chatbot
 
     // Contenedor principal con tema
     PomodoroTecTheme(darkTheme = isDarkTheme) {
@@ -71,8 +75,12 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(16.dp)
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
+            ) {
             // Switch de tema oscuro en la esquina superior derecha
             Row(
                 modifier = Modifier
@@ -221,6 +229,15 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
                         Text("Reiniciar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+
+                // Banner del plan de sesiones estimado por el Chatbot IA (cuando está activo)
+                activeTaskPlan?.let { plan ->
+                    Spacer(modifier = Modifier.height(14.dp))
+                    ActiveTaskPlanBanner(
+                        activePlan = plan,
+                        onClearPlan = { viewModel.clearActiveTaskPlan() }
+                    )
+                }
             }
             // Botón para saltar el descanso (visible solo en fase BREAK)
             if (isSkipBreakButtonVisible) {
@@ -248,6 +265,17 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
             ) {
                 Text("Actualizar", color = Color(0xFFB22222), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
+            }
+
+            // Chatbot flotante arrastrable para estimar sesiones Pomodoro y notificar
+            FloatingChatbotOverlay(
+                messages = chatMessages,
+                activePlan = activeTaskPlan,
+                onSendMessage = { viewModel.sendChatMessage(it) },
+                onApplyPlanAndStart = { viewModel.applyTaskPlanAndStart(it) },
+                onResendNotification = { viewModel.resendAnalysisNotification(it) },
+                onResetChat = { viewModel.resetChatHistory() }
+            )
         }
     }
 }

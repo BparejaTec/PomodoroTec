@@ -18,9 +18,14 @@ import androidx.lifecycle.MutableLiveData
 import com.bpareja.pomodorotec.MainActivity
 import com.bpareja.pomodorotec.PomodoroReceiver
 import com.bpareja.pomodorotec.R
+import com.bpareja.pomodorotec.chatbot.ActiveTaskPlan
+import com.bpareja.pomodorotec.chatbot.ChatMessage
+import com.bpareja.pomodorotec.chatbot.PomodoroTaskAnalyzer
+import com.bpareja.pomodorotec.chatbot.TaskPomodoroAnalysis
 import com.bpareja.pomodorotec.utils.DataSyncManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import java.util.concurrent.atomic.AtomicLong
 
 enum class Phase {
     FOCUS, BREAK
@@ -55,6 +60,16 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
 
     private val _progress = MutableLiveData(0f) // Progreso (0-1)
     val progress: LiveData<Float> = _progress
+
+    // Estados del Chatbot Flotante de estimación Pomodoro
+    private val messageIdGenerator = AtomicLong(1L)
+    private var lastAnalysis: TaskPomodoroAnalysis? = null
+
+    private val _chatMessages = MutableLiveData<List<ChatMessage>>(listOf(createWelcomeMessage()))
+    val chatMessages: LiveData<List<ChatMessage>> = _chatMessages
+
+    private val _activeTaskPlan = MutableLiveData<ActiveTaskPlan?>(null)
+    val activeTaskPlan: LiveData<ActiveTaskPlan?> = _activeTaskPlan
 
     // Variables de control del timer
     private var countDownTimer: CountDownTimer? = null
@@ -107,7 +122,10 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
                 _isRunning.value = false
                 _progress.value = 1f
                 when (_currentPhase.value) {
-                    Phase.FOCUS -> startBreakSession()
+                    Phase.FOCUS -> {
+                        onFocusSessionCompletedForActivePlan()
+                        startBreakSession()
+                    }
                     Phase.BREAK -> startFocusSession()
                     null -> {}
                 }
@@ -272,6 +290,213 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             ) {
                 notify(MainActivity.NOTIFICATION_ID, builder.build())
             }
+        }
+    }
+
+    // ----------------- CHATBOT FLOTANTE Y NOTIFICACIONES ------------------------
+
+    private fun createWelcomeMessage(): ChatMessage {
+        return ChatMessage(
+            id = messageIdGenerator.getAndIncrement(),
+            isFromUser = false,
+            text = "¡Hola! 👋 Soy tu Asistente Pomodoro IA.\n\nCuéntame qué tarea quieres realizar (por ejemplo: \"Desarrollar login con base de datos\" o \"Estudiar 4 capítulos para examen\") y calcularé cuántas sesiones Pomodoro de 25 min necesitarás, además de enviarte una notificación con tu plan.",
+            timestamp = PomodoroTaskAnalyzer.currentTimeLabel()
+        )
+    }
+
+    fun sendChatMessage(rawInput: String) {
+        val trimmed = rawInput.trim()
+        if (trimmed.isBlank()) return
+
+        val now = PomodoroTaskAnalyzer.currentTimeLabel()
+        val currentList = _chatMessages.value.orEmpty().toMutableList()
+
+        currentList.add(
+            ChatMessage(
+                id = messageIdGenerator.getAndIncrement(),
+                isFromUser = true,
+                text = trimmed,
+                timestamp = now
+            )
+        )
+
+        if (PomodoroTaskAnalyzer.isGreetingOrHelp(trimmed)) {
+            currentList.add(
+                ChatMessage(
+                    id = messageIdGenerator.getAndIncrement(),
+                    isFromUser = false,
+                    text = "¡Listo para ayudarte! 🍅\n\nEscribe la tarea que deseas completar (puedes incluir detalles como cantidad de ejercicios, capítulos, páginas o tiempo estimado) y te diré exactamente cuántas sesiones Pomodoro te tomará, junto con una notificación resumen.",
+                    timestamp = now
+                )
+            )
+            _chatMessages.value = currentList
+            return
+        }
+
+        val analysis = PomodoroTaskAnalyzer.analyzeTask(
+            rawInput = trimmed,
+            previousAnalysis = lastAnalysis
+        )
+        lastAnalysis = analysis
+
+        val notified = showChatbotAnalysisNotification(analysis)
+
+        val sessionWord = if (analysis.estimatedSessions == 1) "sesión" else "sesiones"
+        val summaryText = "Analicé tu tarea \"${analysis.taskTitle}\".\n" +
+            "Lograrás completarla en aproximadamente ${analysis.estimatedSessions} $sessionWord Pomodoro " +
+            "(${analysis.focusMinutes} min de concentración + ${analysis.breakMinutes} min de descansos)."
+
+        currentList.add(
+            ChatMessage(
+                id = messageIdGenerator.getAndIncrement(),
+                isFromUser = false,
+                text = summaryText,
+                timestamp = now,
+                analysis = analysis,
+                notificationSent = notified
+            )
+        )
+
+        _chatMessages.value = currentList
+    }
+
+    fun resendAnalysisNotification(analysis: TaskPomodoroAnalysis) {
+        showChatbotAnalysisNotification(analysis)
+    }
+
+    fun applyTaskPlanAndStart(analysis: TaskPomodoroAnalysis) {
+        _activeTaskPlan.value = ActiveTaskPlan(
+            analysis = analysis,
+            completedSessions = 0
+        )
+        showChatbotAnalysisNotification(analysis, planActivated = true)
+        startFocusSession()
+    }
+
+    fun clearActiveTaskPlan() {
+        _activeTaskPlan.value = null
+    }
+
+    fun resetChatHistory() {
+        lastAnalysis = null
+        _chatMessages.value = listOf(createWelcomeMessage())
+    }
+
+    private fun onFocusSessionCompletedForActivePlan() {
+        val currentPlan = _activeTaskPlan.value ?: return
+        val updatedPlan = currentPlan.copy(completedSessions = currentPlan.completedSessions + 1)
+        _activeTaskPlan.value = updatedPlan
+        showTaskProgressNotification(updatedPlan)
+    }
+
+    private fun showChatbotAnalysisNotification(
+        analysis: TaskPomodoroAnalysis,
+        planActivated: Boolean = false
+    ): Boolean {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            MainActivity.NOTIFICATION_ID_CHATBOT,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val sessionWord = if (analysis.estimatedSessions == 1) "sesión" else "sesiones"
+        val title = if (planActivated) {
+            "🚀 Plan Pomodoro Iniciado (${analysis.estimatedSessions} $sessionWord)"
+        } else {
+            "🤖 Estimación Pomodoro: ${analysis.estimatedSessions} $sessionWord"
+        }
+
+        val shortSummary = "${analysis.categoryEmoji} ${analysis.taskTitle} • ${analysis.focusMinutes} min enfoque + ${analysis.breakMinutes} min pausas"
+
+        val milestonesText = analysis.milestones.joinToString("\n") {
+            "• ${it.sessionRange}: ${it.description}"
+        }
+        val expandedText = buildString {
+            append("Tarea: ${analysis.taskTitle}\n")
+            append("Sesiones estimadas: ${analysis.estimatedSessions} $sessionWord (${analysis.focusMinutes} min de enfoque)\n")
+            append("Descansos: ${analysis.breakMinutes} min • Tiempo total: ${analysis.totalMinutes} min\n")
+            append("Complejidad: ${analysis.complexity.emoji} ${analysis.complexity.label}\n\n")
+            append("Plan sugerido:\n")
+            append(milestonesText)
+        }
+
+        val builder = NotificationCompat.Builder(context, MainActivity.CHATBOT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.baseline_center_focus_strong_24)
+            .setSubText("Asistente Pomodoro IA")
+            .setContentTitle(title)
+            .setContentText(shortSummary)
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(expandedText)
+                    .setBigContentTitle(title)
+                    .setSummaryText("Complejidad ${analysis.complexity.label} • Total ${analysis.totalMinutes} min")
+            )
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setColor(Color.rgb(183, 28, 28))
+            .setVibrate(longArrayOf(0, 150, 100, 150))
+            .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+
+        return if (ActivityCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            NotificationManagerCompat.from(context)
+                .notify(MainActivity.NOTIFICATION_ID_CHATBOT, builder.build())
+            true
+        } else {
+            false
+        }
+    }
+
+    private fun showTaskProgressNotification(plan: ActiveTaskPlan) {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            MainActivity.NOTIFICATION_ID_CHATBOT + 1,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val title = if (plan.isCompleted) {
+            "🏆 ¡Tarea completada en ${plan.analysis.estimatedSessions} Pomodoros!"
+        } else {
+            "✅ Avance Pomodoro: ${plan.completedSessions}/${plan.analysis.estimatedSessions}"
+        }
+
+        val body = if (plan.isCompleted) {
+            "Terminaste \"${plan.analysis.taskTitle}\". ¡Excelente trabajo!"
+        } else {
+            "Tarea: ${plan.analysis.taskTitle} • Te faltan ${plan.remainingSessions} sesión(es) para completarla."
+        }
+
+        val builder = NotificationCompat.Builder(context, MainActivity.CHATBOT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.baseline_center_focus_strong_24)
+            .setSubText("Seguimiento Plan IA")
+            .setContentTitle(title)
+            .setContentText(body)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setColor(if (plan.isCompleted) Color.rgb(46, 125, 50) else Color.rgb(183, 28, 28))
+
+        if (ActivityCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            NotificationManagerCompat.from(context)
+                .notify(MainActivity.NOTIFICATION_ID_CHATBOT + 1, builder.build())
         }
     }
 }
