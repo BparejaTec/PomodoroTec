@@ -104,7 +104,7 @@ class WearPomodoroViewModel(application: Application) : AndroidViewModel(applica
 
     private fun updateDisplay(millis: Long) {
         remainingMs = millis
-        val totalSeconds = (millis + 999) / 1000 // redondeo hacia arriba como un reloj real
+        val totalSeconds = millis / 1000 // mismo redondeo que el teléfono para que ambos coincidan
         _timeLeft.value = String.format("%02d:%02d", totalSeconds / 60, totalSeconds % 60)
         _progress.value = (1f - millis.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
     }
