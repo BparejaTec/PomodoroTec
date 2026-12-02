@@ -32,17 +32,22 @@ class MainActivity : ComponentActivity() {
         createNotificationChannel()
         // Solicitar permiso para notificaciones en Android 13+
         requestNotificationPermission()
-
-        }
+        // Solicitar permiso para sincronización con Google Calendar
+        requestCalendarPermission()
+    }
 
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = "Canal Pomodoro"
-            val descriptionText = "Notificaciones para el temporizador Pomodoro"
+            val name = "Temporizador Pomodoro"
+            val descriptionText = "Notificaciones de control y tiempo restante del Pomodoro"
             val importance = NotificationManager.IMPORTANCE_HIGH
             val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
                 description = descriptionText
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                enableLights(true)
+                lightColor = android.graphics.Color.RED
+                setShowBadge(true)
             }
             val notificationManager: NotificationManager =
                 getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -65,9 +70,33 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun requestCalendarPermission() {
+        val permissionsToRequest = mutableListOf<String>()
+        if (ContextCompat.checkSelfPermission(
+                this, android.Manifest.permission.READ_CALENDAR
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissionsToRequest.add(android.Manifest.permission.READ_CALENDAR)
+        }
+        if (ContextCompat.checkSelfPermission(
+                this, android.Manifest.permission.WRITE_CALENDAR
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissionsToRequest.add(android.Manifest.permission.WRITE_CALENDAR)
+        }
+        if (permissionsToRequest.isNotEmpty()) {
+            ActivityCompat.requestPermissions(
+                this,
+                permissionsToRequest.toTypedArray(),
+                REQUEST_CALENDAR_CODE
+            )
+        }
+    }
+
     companion object {
         const val CHANNEL_ID = "pomodoro_channel"
         private const val REQUEST_CODE = 1
+        private const val REQUEST_CALENDAR_CODE = 2
         const val NOTIFICATION_ID = 1
     }
 }
