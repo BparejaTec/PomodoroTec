@@ -4,6 +4,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -28,25 +30,58 @@ class MainActivity : ComponentActivity() {
         setContent {
             PomodoroScreen(viewModel)
         }
-        // Crear el canal de notificaciones
-        createNotificationChannel()
+        // Crear los canales de notificaciones
+        createNotificationChannels()
         // Solicitar permiso para notificaciones en Android 13+
         requestNotificationPermission()
 
         }
 
 
-    private fun createNotificationChannel() {
+    private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = "Canal Pomodoro"
-            val descriptionText = "Notificaciones para el temporizador Pomodoro"
-            val importance = NotificationManager.IMPORTANCE_HIGH
-            val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
-                description = descriptionText
+            val audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+
+            val soundUri = Uri.parse(
+                "android.resource://${packageName}/${R.raw.notification_sound}"
+            )
+
+            // Canal silencioso: solo muestra el estado del temporizador.
+            val ongoingChannel = NotificationChannel(
+                CHANNEL_ID_ONGOING,
+                "Temporizador en curso",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Muestra el estado del temporizador sin interrumpir"
+                setSound(null, null)
+                enableVibration(false)
             }
+
+            // Canal con aviso: se usa cuando termina una sesión.
+            val alertChannel = NotificationChannel(
+                CHANNEL_ID_ALERT,
+                "Fin de sesión",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Avisa cuando termina una sesión de concentración o descanso"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 500, 200, 500)
+                setSound(soundUri, audioAttributes)
+            }
+
             val notificationManager: NotificationManager =
                 getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.createNotificationChannel(channel)
+
+            // Canales anteriores que ya no se usan.
+            notificationManager.deleteNotificationChannel("pomodoro_channel")
+            notificationManager.deleteNotificationChannel("pomodoro_channel_v2")
+
+            notificationManager.createNotificationChannels(
+                listOf(ongoingChannel, alertChannel)
+            )
         }
     }
 
@@ -66,8 +101,10 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val CHANNEL_ID = "pomodoro_channel"
+        const val CHANNEL_ID_ONGOING = "pomodoro_ongoing_channel"
+        const val CHANNEL_ID_ALERT = "pomodoro_alert_channel"
         private const val REQUEST_CODE = 1
-        const val NOTIFICATION_ID = 1
+        const val NOTIFICATION_ID_ONGOING = 1
+        const val NOTIFICATION_ID_ALERT = 2
     }
 }
