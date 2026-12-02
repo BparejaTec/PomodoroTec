@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.media.RingtoneManager
 import android.os.CountDownTimer
+import android.provider.CalendarContract
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -26,6 +27,21 @@ enum class Phase {
     FOCUS, BREAK
 }
 
+// ---------------- DURACIONES ----------------
+// MODO PRUEBA: 10 s de concentración y 5 s de descanso.
+// Para volver a lo normal, usa:
+//   FOCUS_MILLIS = 25 * 60 * 1000L
+//   BREAK_MILLIS = 5 * 60 * 1000L
+private const val FOCUS_MILLIS = 10 * 1000L
+private const val BREAK_MILLIS = 5 * 1000L
+
+// Convierte milisegundos a texto "mm:ss"
+private fun formatMillis(millis: Long): String {
+    val minutes = (millis / 1000) / 60
+    val seconds = (millis / 1000) % 60
+    return String.format("%02d:%02d", minutes, seconds)
+}
+
 class PomodoroViewModel(application: Application) : AndroidViewModel(application) {
     init {
         instance = this
@@ -41,7 +57,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     private val context = getApplication<Application>().applicationContext
 
     // Estados observables (LiveData)
-    private val _timeLeft = MutableLiveData("25:00") // Tiempo mostrado en UI
+    private val _timeLeft = MutableLiveData(formatMillis(FOCUS_MILLIS)) // Tiempo mostrado en UI
     val timeLeft: LiveData<String> = _timeLeft
 
     private val _isRunning = MutableLiveData(false) // Estado del timer
@@ -59,17 +75,21 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     // Variables de control del timer
     private var countDownTimer: CountDownTimer? = null
 
-    private var totalTimeInMillis: Long = 25 * 60 * 1000L // Tiempo total (25 min)
-    private var timeRemainingInMillis: Long = 25 * 60 * 1000L // Tiempo inicial para FOCUS
+    private var totalTimeInMillis: Long = FOCUS_MILLIS // Tiempo total de la fase
+    private var timeRemainingInMillis: Long = FOCUS_MILLIS // Tiempo inicial para FOCUS
+
+    // NUEVO: datos de la última sesión de concentración completada (para el evento de calendario)
+    private var lastSessionEndMillis: Long = 0L
+    private var lastSessionDurationMillis: Long = FOCUS_MILLIS
 
     // ----------- FUNCIONES PRINCIPALES ------------
 
     fun startFocusSession() {
         countDownTimer?.cancel()
         _currentPhase.value = Phase.FOCUS
-        timeRemainingInMillis = 25 * 60 * 1000L
+        timeRemainingInMillis = FOCUS_MILLIS
         totalTimeInMillis = timeRemainingInMillis
-        _timeLeft.value = "25:00"
+        _timeLeft.value = formatMillis(FOCUS_MILLIS)
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = false
         showNotification("Inicio de Concentración", "La sesión de concentración ha comenzado.")
@@ -77,10 +97,14 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun startBreakSession() {
+        // NUEVO: guardar cuándo terminó la sesión de concentración y cuánto duró
+        lastSessionDurationMillis = totalTimeInMillis
+        lastSessionEndMillis = System.currentTimeMillis()
+
         _currentPhase.value = Phase.BREAK
-        timeRemainingInMillis = 5 * 60 * 1000L
+        timeRemainingInMillis = BREAK_MILLIS
         totalTimeInMillis = timeRemainingInMillis
-        _timeLeft.value = "05:00"
+        _timeLeft.value = formatMillis(BREAK_MILLIS)
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = true
         showNotification("Inicio de Descanso", "La sesión de descanso ha comenzado.")
@@ -141,9 +165,9 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         countDownTimer?.cancel()
         _isRunning.value = false
         _currentPhase.value = Phase.FOCUS
-        timeRemainingInMillis = 25 * 60 * 1000L
+        timeRemainingInMillis = FOCUS_MILLIS
         totalTimeInMillis = timeRemainingInMillis
-        _timeLeft.value = "25:00"
+        _timeLeft.value = formatMillis(FOCUS_MILLIS)
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = false
         // Actualizar widget aquí también si quieres
@@ -226,6 +250,27 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             context, 4, endIntent, PendingIntent.FLAG_IMMUTABLE
         )
 
+        // NUEVO: intent que abre el calendario con la sesión completada ya rellenada
+        val calendarIntent = Intent(Intent.ACTION_INSERT).apply {
+            data = CalendarContract.Events.CONTENT_URI
+            putExtra(CalendarContract.Events.TITLE, "🍅 Sesión Pomodoro completada")
+            putExtra(
+                CalendarContract.Events.DESCRIPTION,
+                "Sesión de concentración de ${formatMillis(lastSessionDurationMillis)} " +
+                        "completada con PomodoroTec."
+            )
+            putExtra(
+                CalendarContract.EXTRA_EVENT_BEGIN_TIME,
+                lastSessionEndMillis - lastSessionDurationMillis
+            )
+            putExtra(CalendarContract.EXTRA_EVENT_END_TIME, lastSessionEndMillis)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        val calendarPendingIntent = PendingIntent.getActivity(
+            context, 5, calendarIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
         val progress = ((timeRemainingInMillis * 100) / totalTimeInMillis).toInt()
 
         val builder = NotificationCompat.Builder(context, MainActivity.CHANNEL_ID)
@@ -251,17 +296,19 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
                     else RingtoneManager.TYPE_NOTIFICATION
                 )
             )
-            // Botones
-            .addAction(R.drawable.baseline_pause_circle_24, "Pausar", pausePendingIntent)
-            .addAction(R.drawable.ic_resume, "Reanudar", resumePendingIntent)
-            .addAction(R.drawable.ic_stop, "Terminar", endPendingIntent)
 
+        // Android muestra como máximo 3 botones. En el descanso se muestran:
+        // Calendario, Saltar Descanso y Terminar. En concentración, los de siempre.
         if (_currentPhase.value == Phase.BREAK) {
-            builder.addAction(
-                R.drawable.ic_skip,
-                "Saltar Descanso",
-                skipPendingIntent
-            )
+            builder
+                .addAction(R.drawable.ic_skip, "Calendario", calendarPendingIntent)
+                .addAction(R.drawable.ic_skip, "Saltar Descanso", skipPendingIntent)
+                .addAction(R.drawable.ic_stop, "Terminar", endPendingIntent)
+        } else {
+            builder
+                .addAction(R.drawable.baseline_pause_circle_24, "Pausar", pausePendingIntent)
+                .addAction(R.drawable.ic_resume, "Reanudar", resumePendingIntent)
+                .addAction(R.drawable.ic_stop, "Terminar", endPendingIntent)
         }
 
         with(NotificationManagerCompat.from(context)) {
