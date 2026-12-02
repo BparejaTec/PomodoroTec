@@ -19,6 +19,7 @@ import com.bpareja.pomodorotec.MainActivity
 import com.bpareja.pomodorotec.PomodoroReceiver
 import com.bpareja.pomodorotec.R
 import com.bpareja.pomodorotec.utils.DataSyncManager
+import com.bpareja.pomodorotec.utils.WearStateSync
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 
@@ -61,6 +62,8 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
 
     private var totalTimeInMillis: Long = 25 * 60 * 1000L // Tiempo total (25 min)
     private var timeRemainingInMillis: Long = 25 * 60 * 1000L // Tiempo inicial para FOCUS
+
+    private var completedPomodoros = 0 // Se envía al reloj para mostrar el avance
 
     // ----------- FUNCIONES PRINCIPALES ------------
 
@@ -107,12 +110,16 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
                 _isRunning.value = false
                 _progress.value = 1f
                 when (_currentPhase.value) {
-                    Phase.FOCUS -> startBreakSession()
+                    Phase.FOCUS -> {
+                        completedPomodoros++
+                        startBreakSession()
+                    }
                     Phase.BREAK -> startFocusSession()
                     null -> {}
                 }
             }
         }.start()
+        publishWearState()
     }
 
     fun updateDurations(sessionDuration: Int, breakDuration: Int) {
@@ -134,7 +141,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     fun pauseTimer() {
         countDownTimer?.cancel()
         _isRunning.value = false
-        // Actualizar notificación si quieres aquí
+        publishWearState()
     }
 
     fun resetTimer() {
@@ -146,8 +153,30 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         _timeLeft.value = "25:00"
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = false
-        // Actualizar widget aquí también si quieres
+        completedPomodoros = 0
+        publishWearState()
         updateWidgetData()
+    }
+
+    // -------------- SINCRONIZACIÓN CON WEAR OS -----------------
+
+    private fun publishWearState() {
+        WearStateSync.publish(
+            context = context,
+            phase = (_currentPhase.value ?: Phase.FOCUS).name,
+            running = _isRunning.value == true,
+            remainingMs = timeRemainingInMillis,
+            totalMs = totalTimeInMillis,
+            completedPomodoros = completedPomodoros
+        )
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        countDownTimer?.cancel()
+        // Si se cierra la app, el reloj debe dejar de mostrar el temporizador corriendo
+        _isRunning.value = false
+        publishWearState()
     }
 
     // -------------- ACTUALIZACIÓN DE WIDGET -----------------
