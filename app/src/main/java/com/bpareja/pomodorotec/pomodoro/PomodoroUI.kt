@@ -73,29 +73,45 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
                 .background(MaterialTheme.colorScheme.background)
                 .padding(16.dp)
         ) {
-            // Switch de tema oscuro en la esquina superior derecha
+            // Barra superior de controles (Burbuja Flotante y Modo Oscuro)
             Row(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
                     .padding(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Modo oscuro",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(end = 8.dp),
-                    fontSize = 14.sp
-                )
-                Switch(
-                    checked = isDarkTheme,
-                    onCheckedChange = { isDarkTheme = it },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.primary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
-                        uncheckedThumbColor = MaterialTheme.colorScheme.onBackground,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                Button(
+                    onClick = { viewModel.toggleFloatingBubble() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.height(38.dp)
+                ) {
+                    Text("🔘 Burbuja Flotante", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Modo oscuro",
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(end = 8.dp),
+                        fontSize = 14.sp
                     )
-                )
+                    Switch(
+                        checked = isDarkTheme,
+                        onCheckedChange = { isDarkTheme = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = MaterialTheme.colorScheme.primary,
+                            checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
+                            uncheckedThumbColor = MaterialTheme.colorScheme.onBackground,
+                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    )
+                }
             }
             // Contenido principal centrado
             Column(
@@ -220,6 +236,20 @@ fun PomodoroScreen(viewModel: PomodoroViewModel = viewModel()) {
                     ) {
                         Text("Reiniciar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Botón para sincronizar la sesión con Google Calendar
+                Button(
+                    onClick = { viewModel.syncLastSessionToCalendar() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF4285F4),
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("📅 Sincronizar con Google Calendar", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
             // Botón para saltar el descanso (visible solo en fase BREAK)
