@@ -9,7 +9,12 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.Build
 import android.os.CountDownTimer
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -140,6 +145,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
 
                 // Aviso con sonido y vibración al terminar la sesión.
                 if (completedPhase != null) {
+                    vibrateSessionEnd()
                     showCompletionNotification(completedPhase)
                 }
 
@@ -358,6 +364,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
             .setOngoing(false)
             .setColor(notificationColor)
             .setColorized(true)
+            .setVibrate(longArrayOf(0, 400, 200, 400))
 
         with(NotificationManagerCompat.from(context)) {
             if (ActivityCompat.checkSelfPermission(
@@ -373,6 +380,42 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     private fun playFeedbackSound() {
         if (feedbackSoundReady) {
             feedbackSoundPool.play(feedbackSoundId, 1f, 1f, 1, 0, 1f)
+        }
+    }
+
+    /**
+     * Vibración directa al terminar la sesión. Se hace aparte de la vibración del
+     * canal porque algunos fabricantes (MIUI, EMUI, etc.) la silencian aunque el
+     * canal la tenga activada. El patrón es corto y de amplitud moderada para que
+     * se note sin resultar molesto.
+     */
+    private fun vibrateSessionEnd() {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+            manager.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        }
+
+        if (!vibrator.hasVibrator()) return
+
+        val timings = longArrayOf(0, 400, 200, 400)
+        val amplitudes = intArrayOf(0, 160, 0, 160)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val effect = VibrationEffect.createWaveform(timings, amplitudes, -1)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val attributes = VibrationAttributes.Builder()
+                    .setUsage(VibrationAttributes.USAGE_ALARM)
+                    .build()
+                vibrator.vibrate(effect, attributes)
+            } else {
+                vibrator.vibrate(effect)
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(timings, -1)
         }
     }
 

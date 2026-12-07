@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
             ).apply {
                 description = "Avisa cuando termina una sesión de concentración o descanso"
                 enableVibration(true)
-                vibrationPattern = longArrayOf(0, 500, 200, 500)
+                vibrationPattern = longArrayOf(0, 400, 200, 400)
                 setSound(soundUri, audioAttributes)
             }
 
@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
             // Canales anteriores que ya no se usan.
             notificationManager.deleteNotificationChannel("pomodoro_channel")
             notificationManager.deleteNotificationChannel("pomodoro_channel_v2")
+            notificationManager.deleteNotificationChannel("pomodoro_alert_channel")
 
             notificationManager.createNotificationChannels(
                 listOf(ongoingChannel, alertChannel)
@@ -102,7 +103,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val CHANNEL_ID_ONGOING = "pomodoro_ongoing_channel"
-        const val CHANNEL_ID_ALERT = "pomodoro_alert_channel"
+        const val CHANNEL_ID_ALERT = "pomodoro_alert_channel_v2"
         private const val REQUEST_CODE = 1
         const val NOTIFICATION_ID_ONGOING = 1
         const val NOTIFICATION_ID_ALERT = 2
