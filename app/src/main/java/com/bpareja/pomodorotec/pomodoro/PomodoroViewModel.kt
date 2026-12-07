@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.media.SoundPool
 import android.os.CountDownTimer
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -26,9 +28,6 @@ enum class Phase {
 }
 
 class PomodoroViewModel(application: Application) : AndroidViewModel(application) {
-    init {
-        instance = this
-    }
     // Singleton para acceder al ViewModel desde el BroadcastReceiver
     companion object {
         internal var instance: PomodoroViewModel? = null
@@ -38,6 +37,28 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     }
 
     private val context = getApplication<Application>().applicationContext
+
+    // Sonido corto para confirmar las acciones del usuario.
+    private val feedbackSoundPool: SoundPool = SoundPool.Builder()
+        .setMaxStreams(2)
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        )
+        .build()
+
+    private var feedbackSoundId = 0
+    private var feedbackSoundReady = false
+
+    init {
+        instance = this
+        feedbackSoundId = feedbackSoundPool.load(context, R.raw.notification_sound, 1)
+        feedbackSoundPool.setOnLoadCompleteListener { _, _, status ->
+            feedbackSoundReady = status == 0
+        }
+    }
 
     // Estados observables (LiveData)
     private val _timeLeft = MutableLiveData("25:00") // Tiempo mostrado en UI
@@ -64,7 +85,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
 
     // ----------- FUNCIONES PRINCIPALES ------------
 
-    fun startFocusSession() {
+    fun startFocusSession(playFeedback: Boolean = true) {
         countDownTimer?.cancel()
         _currentPhase.value = Phase.FOCUS
         timeRemainingInMillis = 25 * 60 * 1000L
@@ -72,17 +93,19 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         _timeLeft.value = "25:00"
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = false
+        if (playFeedback) playFeedbackSound()
         showOngoingNotification()
         startTimer()
     }
 
-    private fun startBreakSession() {
+    private fun startBreakSession(playFeedback: Boolean = true) {
         _currentPhase.value = Phase.BREAK
         timeRemainingInMillis = 5 * 60 * 1000L
         totalTimeInMillis = timeRemainingInMillis
         _timeLeft.value = "05:00"
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = true
+        if (playFeedback) playFeedbackSound()
         showOngoingNotification()
         startTimer()
     }
@@ -121,8 +144,8 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 when (completedPhase) {
-                    Phase.FOCUS -> startBreakSession()
-                    Phase.BREAK -> startFocusSession()
+                    Phase.FOCUS -> startBreakSession(playFeedback = false)
+                    Phase.BREAK -> startFocusSession(playFeedback = false)
                     null -> {}
                 }
             }
@@ -148,12 +171,18 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     fun pauseTimer() {
         countDownTimer?.cancel()
         _isRunning.value = false
-        // Actualizar notificación si quieres aquí
+        playFeedbackSound()
+    }
+
+    fun resumeTimer() {
+        playFeedbackSound()
+        startTimer()
     }
 
     fun resetTimer() {
         countDownTimer?.cancel()
         _isRunning.value = false
+        playFeedbackSound()
         _currentPhase.value = Phase.FOCUS
         timeRemainingInMillis = 25 * 60 * 1000L
         totalTimeInMillis = timeRemainingInMillis
@@ -341,10 +370,21 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private fun playFeedbackSound() {
+        if (feedbackSoundReady) {
+            feedbackSoundPool.play(feedbackSoundId, 1f, 1f, 1, 0, 1f)
+        }
+    }
+
     private fun cancelNotifications() {
         with(NotificationManagerCompat.from(context)) {
             cancel(MainActivity.NOTIFICATION_ID_ONGOING)
             cancel(MainActivity.NOTIFICATION_ID_ALERT)
         }
+    }
+
+    override fun onCleared() {
+        feedbackSoundPool.release()
+        super.onCleared()
     }
 }
