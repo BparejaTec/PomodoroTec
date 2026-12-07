@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">PomodoroTec</string>
+
+    <string name="widget_phase_focus">Concentración</string>
+    <string name="widget_phase_break">Descanso</string>
+    <string name="widget_status_running">En curso</string>
+    <string name="widget_status_paused">En pausa</string>
+    <string name="widget_start">Iniciar</string>
+    <string name="widget_pause">Pausar</string>
+    <string name="widget_reset">Reiniciar</string>
+    <string name="widget_progress_description">Progreso del temporizador Pomodoro</string>
 </resources>

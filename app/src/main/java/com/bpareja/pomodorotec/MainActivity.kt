@@ -3,6 +3,7 @@ package com.bpareja.pomodorotec
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -33,7 +34,10 @@ class MainActivity : ComponentActivity() {
         // Solicitar permiso para notificaciones en Android 13+
         requestNotificationPermission()
 
+        if (intent.getBooleanExtra(EXTRA_START_FOCUS, false)) {
+            viewModel.startFocusSession()
         }
+    }
 
 
     private fun createNotificationChannel() {
@@ -69,5 +73,12 @@ class MainActivity : ComponentActivity() {
         const val CHANNEL_ID = "pomodoro_channel"
         private const val REQUEST_CODE = 1
         const val NOTIFICATION_ID = 1
+        const val EXTRA_START_FOCUS = "extra_start_focus"
+
+        fun createStartFocusIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_START_FOCUS, true)
+            }
     }
 }

@@ -12,4 +12,10 @@
     <color name="widget_bg">#FFF7F3</color>
     <color name="colorPrimary">#B22222</color>
     <color name="colorAccent">#FFD740</color>
+
+    <color name="widget_ring_break">#2E8B57</color>
+    <color name="widget_ring_track">#1F000000</color>
+    <color name="widget_text_primary">#2B2B2B</color>
+    <color name="widget_text_secondary">#8A7A72</color>
+    <color name="widget_button_secondary">#EFE3DC</color>
 </resources>
