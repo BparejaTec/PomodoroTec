@@ -4,6 +4,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -38,14 +40,32 @@ class MainActivity : ComponentActivity() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = "Canal Pomodoro"
-            val descriptionText = "Notificaciones para el temporizador Pomodoro"
-            val importance = NotificationManager.IMPORTANCE_HIGH
-            val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
-                description = descriptionText
+            val audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+
+            val soundUri = Uri.parse(
+                "android.resource://${packageName}/${R.raw.notification_sound}"
+            )
+
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Canal Pomodoro",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Notificaciones para el temporizador Pomodoro"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 200, 150, 200)
+                setSound(soundUri, audioAttributes)
             }
+
             val notificationManager: NotificationManager =
                 getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+            // El canal anterior no permite cambiar su sonido una vez creado.
+            // Se elimina para que el dispositivo use el nuevo canal con el sonido propio.
+            notificationManager.deleteNotificationChannel("pomodoro_channel")
             notificationManager.createNotificationChannel(channel)
         }
     }
@@ -66,7 +86,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val CHANNEL_ID = "pomodoro_channel"
+        const val CHANNEL_ID = "pomodoro_channel_v2"
         private const val REQUEST_CODE = 1
         const val NOTIFICATION_ID = 1
     }
