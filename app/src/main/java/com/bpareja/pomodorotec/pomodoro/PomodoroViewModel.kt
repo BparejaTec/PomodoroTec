@@ -19,8 +19,8 @@ import com.bpareja.pomodorotec.MainActivity
 import com.bpareja.pomodorotec.PomodoroReceiver
 import com.bpareja.pomodorotec.R
 import com.bpareja.pomodorotec.utils.DataSyncManager
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
+import com.bpareja.pomodorotec.widget.PomodoroWidgetState
+import com.bpareja.pomodorotec.widget.PomodoroWidgetStateStore
 
 enum class Phase {
     FOCUS, BREAK
@@ -90,6 +90,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     fun startTimer() {
         countDownTimer?.cancel()
         _isRunning.value = true
+        updateWidgetData()
 
         countDownTimer = object : CountDownTimer(timeRemainingInMillis, 1000) {
             override fun onTick(millisUntilFinished: Long) {
@@ -134,7 +135,7 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
     fun pauseTimer() {
         countDownTimer?.cancel()
         _isRunning.value = false
-        // Actualizar notificación si quieres aquí
+        updateWidgetData()
     }
 
     fun resetTimer() {
@@ -146,28 +147,36 @@ class PomodoroViewModel(application: Application) : AndroidViewModel(application
         _timeLeft.value = "25:00"
         _progress.value = 0f
         _isSkipBreakButtonVisible.value = false
-        // Actualizar widget aquí también si quieres
         updateWidgetData()
     }
 
     // -------------- ACTUALIZACIÓN DE WIDGET -----------------
 
     private fun updateWidgetData() {
-        // Guarda datos en SharedPreferences
-        val prefs = context.getSharedPreferences("pomodoro_prefs", Context.MODE_PRIVATE)
-        prefs.edit().apply {
-            putString("phase", _currentPhase.value?.let { if (it == Phase.FOCUS) "Concentración" else "Descanso" } ?: "Concentración")
-            putString("timeLeft", _timeLeft.value ?: "25:00")
-            putInt("progress", ((1f - (timeRemainingInMillis.toFloat() / totalTimeInMillis.toFloat())) * 100).toInt())
-            apply()
+        val phase = _currentPhase.value ?: Phase.FOCUS
+        val progress = 1f - (timeRemainingInMillis.toFloat() / totalTimeInMillis.toFloat())
+
+        PomodoroWidgetStateStore.update(
+            context = context,
+            state = PomodoroWidgetState(
+                isBreak = phase == Phase.BREAK,
+                timeLeft = _timeLeft.value ?: "25:00",
+                progress = progress,
+                isRunning = _isRunning.value == true,
+            ),
+        )
+    }
+
+    override fun onCleared() {
+        countDownTimer?.cancel()
+        if (_isRunning.value == true) {
+            _isRunning.value = false
+            updateWidgetData()
         }
-        // Fuerza actualización de widget
-        val intent = Intent(context, com.bpareja.pomodorotec.PomodoroWidgetProvider::class.java)
-        intent.action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-        val ids = AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, com.bpareja.pomodorotec.PomodoroWidgetProvider::class.java))
-        intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-        context.sendBroadcast(intent)
+        if (instance === this) {
+            instance = null
+        }
+        super.onCleared()
     }
 
     // ----------------- NOTIFICACIÓN AVANZADA ------------------------
